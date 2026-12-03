@@ -26,6 +26,7 @@ Acesse:
 
 ## Documentação Completa
 
+- [Guia de Uso & Fluxo Mensal](docs/guia-de-uso.md)
 - [Visão Geral, Schema e API](docs/README.md)
 - [Infraestrutura Compartilhada (`home-infra`), Tailscale & Deploy](docs/infra.md)
 - [Roadmap de Evolução (Ondas 1 a 4)](docs/roadmap.md)

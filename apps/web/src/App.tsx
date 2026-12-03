@@ -4,14 +4,22 @@ import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { FinanceScope, Transaction } from '@finance-tracker/shared';
 import { AppShell } from './components/layout/AppShell';
 import { FinanceFilterProvider, useFinanceFilter } from './contexts/FinanceFilterContext';
+import {
+  PaymentSimulatorProvider,
+  usePaymentSimulator,
+} from './contexts/PaymentSimulatorContext';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { BatchPayBillsModal } from './features/finance/components/BatchPayBillsModal';
+import { PaymentSimulatorModal } from './features/finance/components/PaymentSimulatorModal';
 import { TransactionModal } from './features/finance/components/TransactionModal';
 import {
   useCategories,
   useCostCenters,
   useFinanceMutations,
   useMembers,
+  useRecurringBills,
 } from './features/finance/hooks/useFinanceData';
+import { isBillPending } from './features/finance/lib/payment-simulator';
 import { BusinessPage } from './pages/BusinessPage';
 import { DebtsPage } from './pages/DebtsPage';
 import { OverviewPage } from './pages/OverviewPage';
@@ -29,7 +37,8 @@ const queryClient = new QueryClient({
 
 function AppRoutes() {
   const location = useLocation();
-  const { selectedMemberId } = useFinanceFilter();
+  const { monthYear, selectedMemberId } = useFinanceFilter();
+  const simulator = usePaymentSimulator();
   const activeScope: FinanceScope = location.pathname.startsWith('/empresa')
     ? 'business'
     : 'personal';
@@ -37,7 +46,12 @@ function AppRoutes() {
   const { data: categories = [] } = useCategories(activeScope);
   const { data: members = [] } = useMembers();
   const { data: costCenters = [] } = useCostCenters();
+  const { data: personalBills = [] } = useRecurringBills(monthYear, 'personal');
   const mutations = useFinanceMutations();
+
+  const selectedBatchBills = personalBills.filter(
+    (bill) => isBillPending(bill) && simulator.selectedIds.includes(bill.id),
+  );
 
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
@@ -80,6 +94,23 @@ function AppRoutes() {
         onCreate={(data) => mutations.createTransaction.mutateAsync(data)}
         onUpdate={(id, data) => mutations.updateTransaction.mutateAsync({ id, data })}
       />
+
+      <PaymentSimulatorModal />
+
+      <BatchPayBillsModal
+        open={simulator.batchPayModalOpen}
+        onClose={() => simulator.setBatchPayModalOpen(false)}
+        bills={selectedBatchBills}
+        adjustedAmounts={simulator.adjustedAmounts}
+        monthYear={monthYear}
+        members={members}
+        isSubmitting={mutations.payRecurringBillsBatch.isPending}
+        onConfirmBatch={async (items) => {
+          await mutations.payRecurringBillsBatch.mutateAsync(items);
+          simulator.pruneAfterPayment(items.map((item) => item.id));
+          simulator.setBatchPayModalOpen(false);
+        }}
+      />
     </AppShell>
   );
 }
@@ -89,9 +120,11 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <FinanceFilterProvider>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
+          <PaymentSimulatorProvider>
+            <BrowserRouter>
+              <AppRoutes />
+            </BrowserRouter>
+          </PaymentSimulatorProvider>
         </FinanceFilterProvider>
       </ThemeProvider>
     </QueryClientProvider>

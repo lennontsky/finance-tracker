@@ -1,19 +1,15 @@
-import { CheckCircle2, Clock, MinusCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type {
-  Category,
-  Member,
-  PaymentMethod,
-  RecurringBill,
-  Transaction,
-} from '@finance-tracker/shared';
-import { getTodayDateString } from '@finance-tracker/shared';
+import type { Category, RecurringBill, Transaction } from '@finance-tracker/shared';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Modal } from '../components/ui/Modal';
 import { useFinanceFilter } from '../contexts/FinanceFilterContext';
+import { usePaymentSimulator } from '../contexts/PaymentSimulatorContext';
 import { FinanceSummaryCards } from '../features/finance/components/FinanceSummaryCards';
+import { PayRecurringBillModal } from '../features/finance/components/PayRecurringBillModal';
+import { PaymentSimulatorHero } from '../features/finance/components/PaymentSimulatorHero';
+import { RecurringBillRow } from '../features/finance/components/RecurringBillRow';
 import { TransactionHistory } from '../features/finance/components/TransactionHistory';
 import {
   useBudget,
@@ -25,6 +21,10 @@ import {
   useRecurringBills,
   useTransactions,
 } from '../features/finance/hooks/useFinanceData';
+import {
+  computeSimulationMetrics,
+  pickBillIdsThatFit,
+} from '../features/finance/lib/payment-simulator';
 import { formatCentsToBRL, parseBRLInputToCents } from '../lib/currency';
 
 type OverviewPageProps = {
@@ -34,6 +34,8 @@ type OverviewPageProps = {
 export function OverviewPage({ onEditTransaction }: OverviewPageProps) {
   const { monthYear, selectedMemberId } = useFinanceFilter();
   const memberFilter = selectedMemberId !== 'all' ? selectedMemberId : null;
+  const simulator = usePaymentSimulator();
+  const heroSentinelRef = useRef<HTMLDivElement | null>(null);
 
   const { data: categories = [] } = useCategories('personal');
   const { data: members = [] } = useMembers();
@@ -47,11 +49,36 @@ export function OverviewPage({ onEditTransaction }: OverviewPageProps) {
   const [editingCapCat, setEditingCapCat] = useState<Category | null>(null);
   const [capInput, setCapInput] = useState('');
 
-  const [payingBill, setPayingBill] = useState<RecurringBill | null>(null);
-  const [payAmountStr, setPayAmountStr] = useState('');
-  const [payMemberId, setPayMemberId] = useState('');
-  const [payMethod, setPayMethod] = useState<PaymentMethod>('pix');
-  const [payDate, setPayDate] = useState(() => getTodayDateString());
+  const [payingBillState, setPayingBillState] = useState<{
+    bill: RecurringBill;
+    effectiveAmount: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!simulator.isActive) {
+      simulator.setHeroScrolledOut(false);
+      return;
+    }
+
+    const el = heroSentinelRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const scrolledOut = !entry.isIntersecting && entry.boundingClientRect.top < 80;
+        simulator.setHeroScrolledOut(scrolledOut);
+      },
+      { threshold: 0 },
+    );
+
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      simulator.setHeroScrolledOut(false);
+    };
+  }, [simulator.isActive, simulator.setHeroScrolledOut]);
 
   const expenseCategories = categories.filter((c) => c.type === 'expense');
   const budgetCaps = budget?.categoryCaps || {};
@@ -75,6 +102,15 @@ export function OverviewPage({ onEditTransaction }: OverviewPageProps) {
     pendingDebtsAmount: 0,
   };
 
+  const simMetrics = computeSimulationMetrics({
+    bills: recurringBills,
+    summary: safeSummary,
+    selectedIds: simulator.selectedIds,
+    adjustedAmounts: simulator.adjustedAmounts,
+    balanceMode: simulator.balanceMode,
+    customBaseCents: simulator.customBaseCents,
+  });
+
   async function handleSaveCap(e: React.FormEvent) {
     e.preventDefault();
     if (!editingCapCat) return;
@@ -90,30 +126,14 @@ export function OverviewPage({ onEditTransaction }: OverviewPageProps) {
     setEditingCapCat(null);
   }
 
-  function openPayBill(bill: RecurringBill, membersList: Member[]) {
-    setPayingBill(bill);
-    setPayAmountStr((bill.expectedAmount / 100).toFixed(2).replace('.', ','));
-    setPayMemberId(membersList[0]?.id || '');
-    setPayMethod('pix');
-    setPayDate(getTodayDateString());
-  }
-
-  async function handleConfirmPayBill(e: React.FormEvent) {
-    e.preventDefault();
-    if (!payingBill) return;
-    const actualAmount = parseBRLInputToCents(payAmountStr);
-    if (actualAmount <= 0) return;
-    await mutations.payRecurringBill.mutateAsync({
-      id: payingBill.id,
-      data: {
-        actualAmount,
-        paymentMethod: payMethod,
-        memberId: payMemberId || null,
-        monthYear,
-        paidAt: payDate,
-      },
-    });
-    setPayingBill(null);
+  function handleSelectWhatFits() {
+    const fitted = pickBillIdsThatFit(
+      simMetrics.pendingBills,
+      simulator.adjustedAmounts,
+      simMetrics.activeBaseCents,
+    );
+    simulator.setSelectedIds(fitted);
+    simulator.setActive(true);
   }
 
   return (
@@ -127,7 +147,24 @@ export function OverviewPage({ onEditTransaction }: OverviewPageProps) {
         </p>
       </div>
 
-      <FinanceSummaryCards summary={safeSummary} scope="personal" />
+      {simulator.isActive ? (
+        <>
+          <PaymentSimulatorHero
+            metrics={simMetrics}
+            balanceMode={simulator.balanceMode}
+            customBaseInput={simulator.customBaseInput}
+            onBalanceModeChange={simulator.setBalanceMode}
+            onCustomBaseInputChange={simulator.setCustomBaseInput}
+            onSelectWhatFits={handleSelectWhatFits}
+            onClearSelection={simulator.clearSelection}
+            onOpenBatchPay={() => simulator.setBatchPayModalOpen(true)}
+            onExit={simulator.exitSimulation}
+          />
+          <div ref={heroSentinelRef} className="h-px w-full" aria-hidden="true" />
+        </>
+      ) : (
+        <FinanceSummaryCards summary={safeSummary} scope="personal" />
+      )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Progresso de Tetos */}
@@ -219,60 +256,19 @@ export function OverviewPage({ onEditTransaction }: OverviewPageProps) {
             </p>
           ) : (
             <div className="space-y-2.5">
-              {recurringBills.map((bill) => {
-                const isPaid = bill.status === 'paid';
-                const isSkipped = !isPaid && Boolean(bill.skippedThisMonth);
-
-                return (
-                  <div
-                    key={bill.id}
-                    className={`flex items-center justify-between rounded-xl border p-3 ${
-                      isPaid
-                        ? 'border-emerald-200/70 bg-emerald-50/40 dark:border-emerald-900/40 dark:bg-emerald-950/15'
-                        : isSkipped
-                          ? 'border-slate-200 bg-slate-50/60 opacity-70 dark:border-slate-800 dark:bg-slate-900/40'
-                          : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`text-sm font-semibold ${
-                            isSkipped ? 'line-through text-slate-500' : ''
-                          }`}
-                        >
-                          {bill.title}
-                        </span>
-                        {isPaid ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                            <CheckCircle2 className="h-3 w-3" /> Pago
-                          </span>
-                        ) : isSkipped ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                            <MinusCircle className="h-3 w-3" /> Pulado
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-                            <Clock className="h-3 w-3" /> Pendente
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                        Vence dia {String(bill.dueDay).padStart(2, '0')} •{' '}
-                        {isPaid && bill.paidAmount
-                          ? `Pago ${formatCentsToBRL(bill.paidAmount)}`
-                          : `Previsto ${formatCentsToBRL(bill.expectedAmount)}`}
-                      </p>
-                    </div>
-
-                    {!isPaid && !isSkipped && (
-                      <Button type="button" onClick={() => openPayBill(bill, members)}>
-                        Pagar
-                      </Button>
-                    )}
-                  </div>
-                );
-              })}
+              {recurringBills.map((bill) => (
+                <RecurringBillRow
+                  key={bill.id}
+                  bill={bill}
+                  isSelected={simulator.selectedIds.includes(bill.id)}
+                  adjustedAmount={simulator.adjustedAmounts[bill.id]}
+                  onToggleSelect={(id) => simulator.toggleBill(id, true)}
+                  onAdjustAmount={simulator.setAdjustedAmount}
+                  onPay={(targetBill, effectiveAmount) =>
+                    setPayingBillState({ bill: targetBill, effectiveAmount })
+                  }
+                />
+              ))}
             </div>
           )}
         </Card>
@@ -318,84 +314,19 @@ export function OverviewPage({ onEditTransaction }: OverviewPageProps) {
       </Modal>
 
       {/* Modal Pagar Conta Fixa */}
-      <Modal
-        open={Boolean(payingBill)}
-        onClose={() => setPayingBill(null)}
-        title={`Quitar Conta Fixa: ${payingBill?.title || ''}`}
-      >
-        <form onSubmit={handleConfirmPayBill} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Valor Pago (R$)*
-              </label>
-              <input
-                type="text"
-                required
-                value={payAmountStr}
-                onChange={(e) => setPayAmountStr(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base font-bold dark:border-slate-700 dark:bg-slate-950"
-                autoFocus
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Data do Pagamento*
-              </label>
-              <input
-                type="date"
-                required
-                max={getTodayDateString()}
-                value={payDate}
-                onChange={(e) => setPayDate(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Quem pagou?
-              </label>
-              <select
-                value={payMemberId}
-                onChange={(e) => setPayMemberId(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
-              >
-                <option value="">Família</option>
-                {members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Meio de Pagamento
-              </label>
-              <select
-                value={payMethod}
-                onChange={(e) => setPayMethod(e.target.value as PaymentMethod)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
-              >
-                <option value="pix">Pix</option>
-                <option value="debit_card">Cartão de Débito</option>
-                <option value="credit_card">Cartão de Crédito</option>
-                <option value="cash">Dinheiro</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={() => setPayingBill(null)}>
-              Cancelar
-            </Button>
-            <Button type="submit">Confirmar Pagamento</Button>
-          </div>
-        </form>
-      </Modal>
+      <PayRecurringBillModal
+        bill={payingBillState?.bill ?? null}
+        initialAmountCents={payingBillState?.effectiveAmount}
+        monthYear={monthYear}
+        members={members}
+        isSubmitting={mutations.payRecurringBill.isPending}
+        onClose={() => setPayingBillState(null)}
+        onConfirm={async ({ billId, ...data }) => {
+          await mutations.payRecurringBill.mutateAsync({ id: billId, data });
+          simulator.pruneAfterPayment([billId]);
+          setPayingBillState(null);
+        }}
+      />
     </div>
   );
 }

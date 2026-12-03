@@ -192,6 +192,16 @@ export function useFinanceMutations() {
         financeApi.payRecurringBill(id, data),
       onSuccess: invalidateFinance,
     }),
+    payRecurringBillsBatch: useMutation({
+      mutationFn: async (items: Array<{ id: string; data: PayRecurringBillInput }>) => {
+        const results = [];
+        for (const item of items) {
+          results.push(await financeApi.payRecurringBill(item.id, item.data));
+        }
+        return results;
+      },
+      onSuccess: invalidateFinance,
+    }),
     toggleSkipRecurringBill: useMutation({
       mutationFn: ({ id, monthYear }: { id: string; monthYear: string }) =>
         financeApi.toggleSkipRecurringBill(id, { monthYear }),
