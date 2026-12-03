@@ -1,0 +1,36 @@
+{
+  "name": "finance-tracker-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:watch": "vitest",
+    "db:up": "docker compose -f docker-compose.dev.yml up -d",
+    "db:down": "docker compose -f docker-compose.dev.yml down",
+    "dev:api": "pnpm --filter @finance-tracker/api dev",
+    "dev:web": "pnpm --filter @finance-tracker/web dev",
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "db:generate": "pnpm --filter @finance-tracker/api db:generate",
+    "db:migrate": "pnpm --filter @finance-tracker/api db:migrate",
+    "db:seed": "pnpm --filter @finance-tracker/api db:seed",
+    "db:studio": "pnpm --filter @finance-tracker/api db:studio",
+    "build": "pnpm --recursive build",
+    "prod:up": "docker compose up -d --build && node scripts/prod-banner.mjs",
+    "prod:down": "docker compose down",
+    "prod:deploy": "node scripts/deploy-prod.mjs",
+    "prod:backup": "node scripts/prod-backup-restore.mjs backup",
+    "prod:restore": "node scripts/prod-backup-restore.mjs restore"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.0",
+    "@vitest/coverage-v8": "^2.1.2",
+    "jsdom": "^26.1.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.2"
+  }
+}
