@@ -17,6 +17,8 @@ import { backupDataSchema } from '@finance-tracker/shared';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Modal } from '../components/ui/Modal';
+import { CinematicEffectsSettingsCard } from '../components/effects/CinematicEffectsSettingsCard';
+import { useCinematicEffects } from '../contexts/CinematicEffectsContext';
 import { useFinanceFilter } from '../contexts/FinanceFilterContext';
 import { financeApi } from '../features/finance/api/financeApi';
 import {
@@ -32,6 +34,7 @@ import {
 
 export function SettingsPage() {
   const { monthYear, setMonthYear } = useFinanceFilter();
+  const { triggerEffect } = useCinematicEffects();
   const { data: members = [] } = useMembers(true);
   const { data: costCenters = [] } = useCostCenters(true);
   const { data: pfCategories = [] } = useCategories('personal');
@@ -131,6 +134,7 @@ export function SettingsPage() {
         type: 'success',
         message: `Importação concluída: ${result.totalTransactions} transações em ${result.importedMonths.length} mês(es).`,
       });
+      triggerEffect('confetti');
     } catch (err: any) {
       setFeedback({ type: 'error', message: err?.message || 'Falha ao importar .xlsx.' });
     }
@@ -170,6 +174,7 @@ export function SettingsPage() {
         type: 'success',
         message: `Backup restaurado com sucesso (modo: ${restoreMode === 'replace' ? 'Substituir tudo' : 'Mesclar'}).`,
       });
+      triggerEffect('confetti');
     } catch (err: any) {
       setFeedback({ type: 'error', message: err?.message || 'Falha ao restaurar backup.' });
     }
@@ -431,6 +436,9 @@ export function SettingsPage() {
           </div>
         </Card>
       </div>
+
+      {/* Easter Egg: Efeitos Cinematográficos & Créditos Open Source */}
+      <CinematicEffectsSettingsCard />
 
       {/* Modal Renomear Categoria */}
       <Modal

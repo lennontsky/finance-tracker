@@ -30,6 +30,7 @@ import { getTodayDateString } from '@finance-tracker/shared';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Modal } from '../components/ui/Modal';
+import { useCinematicEffects } from '../contexts/CinematicEffectsContext';
 import { useFinanceFilter } from '../contexts/FinanceFilterContext';
 import { useTheme } from '../contexts/ThemeContext';
 import {
@@ -44,6 +45,7 @@ import { formatCentsToBRL, parseBRLInputToCents } from '../lib/currency';
 export function DebtsPage() {
   const { monthYear } = useFinanceFilter();
   const { theme } = useTheme();
+  const { triggerEffect, triggerCelebrationSalvo } = useCinematicEffects();
   const isDark = theme === 'dark';
 
   const { data: categories = [] } = useCategories('personal');
@@ -212,8 +214,9 @@ export function DebtsPage() {
     const actualAmount = parseBRLInputToCents(payAmountStr) || payingDebt.installmentAmount;
     if (actualAmount <= 0) return;
 
+    const targetDebt = payingDebt;
     await mutations.payDebtInstallment.mutateAsync({
-      id: payingDebt.id,
+      id: targetDebt.id,
       data: {
         monthYear,
         actualAmount,
@@ -223,6 +226,15 @@ export function DebtsPage() {
       },
     });
     setPayingDebt(null);
+    const completesDebt =
+      targetDebt.type === 'free'
+        ? (targetDebt.remainingBalance || 0) <= actualAmount
+        : targetDebt.paidInstallments + 1 >= targetDebt.totalInstallments;
+    if (completesDebt) {
+      triggerCelebrationSalvo();
+    } else {
+      triggerEffect('explosion');
+    }
   }
 
   async function handleConfirmEditPaymentDate(e: React.FormEvent) {

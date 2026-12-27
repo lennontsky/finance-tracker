@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { Transaction } from '@finance-tracker/shared';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { useCinematicEffects } from '../contexts/CinematicEffectsContext';
 import { useFinanceFilter } from '../contexts/FinanceFilterContext';
 import { BusinessWithdrawalModal } from '../features/finance/components/BusinessWithdrawalModal';
 import { FinanceSummaryCards } from '../features/finance/components/FinanceSummaryCards';
@@ -23,6 +24,7 @@ type BusinessPageProps = {
 
 export function BusinessPage({ onEditTransaction }: BusinessPageProps) {
   const { monthYear, selectedMemberId } = useFinanceFilter();
+  const { triggerEffect } = useCinematicEffects();
   const memberFilter = selectedMemberId !== 'all' ? selectedMemberId : null;
 
   const { data: bizCategories = [] } = useCategories('business');
@@ -143,7 +145,11 @@ export function BusinessPage({ onEditTransaction }: BusinessPageProps) {
         businessExpenseCategories={bizExpenseCats}
         personalIncomeCategories={pfIncomeCats}
         members={members}
-        onSave={(data) => mutations.createBusinessWithdrawal.mutateAsync(data)}
+        onSave={async (data) => {
+          const res = await mutations.createBusinessWithdrawal.mutateAsync(data);
+          triggerEffect('cash_rain');
+          return res;
+        }}
       />
     </div>
   );
