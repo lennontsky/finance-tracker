@@ -1,0 +1,27 @@
+services:
+  finance-tracker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: finance_tracker_app
+    restart: unless-stopped
+    ports:
+      - "${PROD_PORT:-4343}:4343"
+    environment:
+      - PORT=4343
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-finance}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@homelab_postgres:5432/${POSTGRES_DB:-finance_tracker}
+      - CORS_ORIGIN=${CORS_ORIGIN:-}
+      - INTERNAL_API_KEY=${INTERNAL_API_KEY:-}
+    networks:
+      - homelab_net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4343/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+networks:
+  homelab_net:
+    external: true
