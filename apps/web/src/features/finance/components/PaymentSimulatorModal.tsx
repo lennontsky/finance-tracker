@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { RecurringBill } from '@finance-tracker/shared';
 import { Modal } from '../../../components/ui/Modal';
+import { useCinematicEffects } from '../../../contexts/CinematicEffectsContext';
 import { useFinanceFilter } from '../../../contexts/FinanceFilterContext';
 import { usePaymentSimulator } from '../../../contexts/PaymentSimulatorContext';
 import {
@@ -9,7 +10,11 @@ import {
   useMembers,
   useRecurringBills,
 } from '../hooks/useFinanceData';
-import { computeSimulationMetrics, pickBillIdsThatFit } from '../lib/payment-simulator';
+import {
+  computeSimulationMetrics,
+  isBillPending,
+  pickBillIdsThatFit,
+} from '../lib/payment-simulator';
 import { PayRecurringBillModal } from './PayRecurringBillModal';
 import { PaymentSimulatorHero } from './PaymentSimulatorHero';
 import { RecurringBillRow } from './RecurringBillRow';
@@ -22,6 +27,7 @@ export function PaymentSimulatorModal() {
   const { monthYear, selectedMemberId } = useFinanceFilter();
   const memberFilter = selectedMemberId !== 'all' ? selectedMemberId : null;
   const simulator = usePaymentSimulator();
+  const { triggerEffect, triggerCelebrationSalvo } = useCinematicEffects();
   const mutations = useFinanceMutations();
 
   const { data: bills = [] } = useRecurringBills(monthYear, 'personal');
@@ -105,9 +111,15 @@ export function PaymentSimulatorModal() {
         isSubmitting={mutations.payRecurringBill.isPending}
         onClose={() => setPayingBillState(null)}
         onConfirm={async ({ billId, ...data }) => {
+          const pendingCountBefore = bills.filter((b) => isBillPending(b)).length;
           await mutations.payRecurringBill.mutateAsync({ id: billId, data });
           simulator.pruneAfterPayment([billId]);
           setPayingBillState(null);
+          if (pendingCountBefore <= 1) {
+            triggerCelebrationSalvo();
+          } else {
+            triggerEffect('explosion');
+          }
         }}
       />
     </>

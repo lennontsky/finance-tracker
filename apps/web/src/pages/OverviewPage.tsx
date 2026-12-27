@@ -4,6 +4,7 @@ import type { Category, RecurringBill, Transaction } from '@finance-tracker/shar
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Modal } from '../components/ui/Modal';
+import { useCinematicEffects } from '../contexts/CinematicEffectsContext';
 import { useFinanceFilter } from '../contexts/FinanceFilterContext';
 import { usePaymentSimulator } from '../contexts/PaymentSimulatorContext';
 import { FinanceSummaryCards } from '../features/finance/components/FinanceSummaryCards';
@@ -23,6 +24,7 @@ import {
 } from '../features/finance/hooks/useFinanceData';
 import {
   computeSimulationMetrics,
+  isBillPending,
   pickBillIdsThatFit,
 } from '../features/finance/lib/payment-simulator';
 import { formatCentsToBRL, parseBRLInputToCents } from '../lib/currency';
@@ -35,6 +37,7 @@ export function OverviewPage({ onEditTransaction }: OverviewPageProps) {
   const { monthYear, selectedMemberId } = useFinanceFilter();
   const memberFilter = selectedMemberId !== 'all' ? selectedMemberId : null;
   const simulator = usePaymentSimulator();
+  const { triggerEffect, triggerCelebrationSalvo } = useCinematicEffects();
   const heroSentinelRef = useRef<HTMLDivElement | null>(null);
 
   const { data: categories = [] } = useCategories('personal');
@@ -322,9 +325,15 @@ export function OverviewPage({ onEditTransaction }: OverviewPageProps) {
         isSubmitting={mutations.payRecurringBill.isPending}
         onClose={() => setPayingBillState(null)}
         onConfirm={async ({ billId, ...data }) => {
+          const pendingCountBefore = recurringBills.filter((b) => isBillPending(b)).length;
           await mutations.payRecurringBill.mutateAsync({ id: billId, data });
           simulator.pruneAfterPayment([billId]);
           setPayingBillState(null);
+          if (pendingCountBefore <= 1) {
+            triggerCelebrationSalvo();
+          } else {
+            triggerEffect('explosion');
+          }
         }}
       />
     </div>

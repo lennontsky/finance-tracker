@@ -38,6 +38,7 @@ export default defineConfig({
             workbox: {
               navigateFallbackDenylist: [/^\/api\//, /^\/docs(?:\/|$)/],
               globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+              globIgnores: ['effects/**'],
             },
             devOptions: {
               enabled: false,

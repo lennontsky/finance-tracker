@@ -3,6 +3,11 @@ import { useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { FinanceScope, Transaction } from '@finance-tracker/shared';
 import { AppShell } from './components/layout/AppShell';
+import { CinematicEffectsLayer } from './components/effects/CinematicEffectsLayer';
+import {
+  CinematicEffectsProvider,
+  useCinematicEffects,
+} from './contexts/CinematicEffectsContext';
 import { FinanceFilterProvider, useFinanceFilter } from './contexts/FinanceFilterContext';
 import {
   PaymentSimulatorProvider,
@@ -39,6 +44,7 @@ function AppRoutes() {
   const location = useLocation();
   const { monthYear, selectedMemberId } = useFinanceFilter();
   const simulator = usePaymentSimulator();
+  const { triggerEffect, triggerCelebrationSalvo } = useCinematicEffects();
   const activeScope: FinanceScope = location.pathname.startsWith('/empresa')
     ? 'business'
     : 'personal';
@@ -91,7 +97,13 @@ function AppRoutes() {
         costCenters={costCenters}
         defaultMemberId={selectedMemberId}
         editingTransaction={editingTx}
-        onCreate={(data) => mutations.createTransaction.mutateAsync(data)}
+        onCreate={async (data) => {
+          const res = await mutations.createTransaction.mutateAsync(data);
+          if (data.type === 'income') {
+            triggerEffect('coin_fountain');
+          }
+          return res;
+        }}
         onUpdate={(id, data) => mutations.updateTransaction.mutateAsync({ id, data })}
       />
 
@@ -106,9 +118,15 @@ function AppRoutes() {
         members={members}
         isSubmitting={mutations.payRecurringBillsBatch.isPending}
         onConfirmBatch={async (items) => {
+          const allPendingCount = personalBills.filter((bill) => isBillPending(bill)).length;
           await mutations.payRecurringBillsBatch.mutateAsync(items);
           simulator.pruneAfterPayment(items.map((item) => item.id));
           simulator.setBatchPayModalOpen(false);
+          if (items.length >= 2 || items.length >= allPendingCount) {
+            triggerCelebrationSalvo();
+          } else if (items.length === 1) {
+            triggerEffect('explosion');
+          }
         }}
       />
     </AppShell>
@@ -119,13 +137,16 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <FinanceFilterProvider>
-          <PaymentSimulatorProvider>
-            <BrowserRouter>
-              <AppRoutes />
-            </BrowserRouter>
-          </PaymentSimulatorProvider>
-        </FinanceFilterProvider>
+        <CinematicEffectsProvider>
+          <FinanceFilterProvider>
+            <PaymentSimulatorProvider>
+              <BrowserRouter>
+                <AppRoutes />
+                <CinematicEffectsLayer />
+              </BrowserRouter>
+            </PaymentSimulatorProvider>
+          </FinanceFilterProvider>
+        </CinematicEffectsProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

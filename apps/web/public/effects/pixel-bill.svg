@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12" width="48" height="24" shape-rendering="crispEdges">
+  <!-- Outer dark green pixel border -->
+  <rect x="0" y="0" width="24" height="12" fill="#065f46" />
+  <!-- Main bill body -->
+  <rect x="1" y="1" width="22" height="10" fill="#10b981" />
+  <!-- Highlight top/left inner edge -->
+  <rect x="1" y="1" width="22" height="1" fill="#34d399" />
+  <rect x="1" y="1" width="1" height="10" fill="#34d399" />
+  <!-- Inner frame -->
+  <rect x="2" y="2" width="20" height="8" fill="#047857" />
+  <rect x="3" y="3" width="18" height="6" fill="#059669" />
+  <!-- Corner pixel details -->
+  <rect x="3" y="3" width="2" height="2" fill="#6ee7b7" />
+  <rect x="19" y="3" width="2" height="2" fill="#6ee7b7" />
+  <rect x="3" y="7" width="2" height="2" fill="#6ee7b7" />
+  <rect x="19" y="7" width="2" height="2" fill="#6ee7b7" />
+  <!-- Center emblem oval/rect -->
+  <rect x="9" y="3" width="6" height="6" fill="#a7f3d0" />
+  <rect x="10" y="2" width="4" height="8" fill="#a7f3d0" />
+  <!-- Crisp pixel "$" symbol -->
+  <rect x="12" y="2" width="1" height="8" fill="#065f46" />
+  <rect x="10" y="3" width="4" height="1" fill="#065f46" />
+  <rect x="10" y="4" width="1" height="2" fill="#065f46" />
+  <rect x="10" y="5" width="4" height="1" fill="#065f46" />
+  <rect x="13" y="6" width="1" height="2" fill="#065f46" />
+  <rect x="10" y="7" width="4" height="1" fill="#065f46" />
+</svg>
