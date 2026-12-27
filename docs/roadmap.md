@@ -63,31 +63,32 @@ Este roadmap organiza a evolução do `finance-tracker` em ondas priorizadas pel
 Aplicar a identidade visual e editorial compartilhada com os demais projetos do ecossistema (`health-tracker`, `finance-tracker`, `homolab_bot` e `tabs-finder`): **engenharia séria por baixo do capô** (local-first, zero telemetria, testes, CI/CD e container hardening) + **humor estilo Machete / Michael Bay e detalhes em pixel art na superfície**.
 
 ### 1. Ética & Assets Open Source (Obrigatório)
-- [ ] Garantir uso **exclusivo** de assets com licenças livres verificáveis (**CC0 / Public Domain**, **CC-BY 3.0/4.0** ou **MIT**), salvos localmente no repositório (sem hotlink/CDN externa).
-- [ ] Baixar e armazenar localmente `Pixel Explosion (12 Frames)` por **Joshua "JRob774" Robertson (`JROB774`)** — https://opengameart.org/content/pixel-explosion-12-frames (Licença **CC-BY 3.0**).
-- [ ] Selecionar partículas/sparkles pixel art complementares do **[Kenney.nl](https://kenney.nl/assets)** (**CC0 1.0 Public Domain**) ou **OpenGameArt** (**CC0 / CC-BY**).
-- [ ] Incluir seção de **Créditos & Assets Open Source** (autor, link da fonte e licença) tanto no `README` quanto na tela de Configurações (`/configuracoes`).
+- [x] Garantir uso **exclusivo** de assets com licenças livres verificáveis (**CC0 / Public Domain**, **CC-BY 3.0/4.0** ou **MIT**), salvos localmente no repositório (sem hotlink/CDN externa).
+- [x] Baixar e armazenar localmente `Pixel Explosion (12 Frames)` por **Joshua "JRob774" Robertson (`JROB774`)** — https://opengameart.org/content/pixel-explosion-12-frames (Licença **CC-BY 3.0**).
+- [x] Selecionar partículas/moedas pixel art complementares verificadas (**CC0 1.0 Public Domain** no OpenGameArt: `16x16 Coin Animated` por `blaze_xcvi`, `Confetti`/`Fireworks` por `jellyfizh` + `pixel-bill.svg` autoral).
+- [x] Incluir seção de **Créditos & Assets Open Source** (autor, link da fonte e licença) tanto no `README` quanto na tela de Configurações (`/configuracoes`).
 
 ### 2. Easter Egg "🎬 Efeitos Cinematográficos" (`apps/web`)
-- [ ] Adicionar configuração **desativada por padrão (`enabled: false`)** em `/configuracoes`, persistida apenas em `localStorage` (sem poluir o PostgreSQL).
-- [ ] Implementar toggle principal + sub-toggles opcionais:
-  - [ ] Brilho pixel art no cursor ✨ (ativo apenas em desktop com `pointer: fine`).
-  - [ ] *Screen shake* curto.
-  - [ ] Som de explosão retrô (sintetizado via Web Audio API nativa ou áudio CC0 local).
-- [ ] Incluir botão **"Testar Explosão 💥"** nas Configurações.
-- [ ] Respeitar `prefers-reduced-motion: reduce`.
-- [ ] Renderizar o spritesheet de 12 frames com CSS puro (`image-rendering: pixelated`, `pointer-events: none`, `steps(12)`).
-- [ ] Fazer discovery e conectar os gatilhos naturais do `finance-tracker`:
-  - [ ] Quitar conta fixa individual ou pagamento em lote no simulador.
-  - [ ] Quitar parcela / amortizar dívida.
-  - [ ] Bater meta de orçamento / economia.
-  - [ ] Importar planilha `.xlsx`.
+- [x] Adicionar configuração **desativada por padrão (`enabled: false`)** em `/configuracoes`, persistida apenas em `localStorage` (sem poluir o PostgreSQL).
+- [x] Implementar toggle principal + sub-toggles opcionais:
+  - [x] Brilho pixel art no cursor ✨ (ativo apenas em desktop com `pointer: fine`).
+  - [x] *Screen shake* curto.
+  - [x] Som de explosão retrô (sintetizado via Web Audio API nativa — explosão, moeda e *ka-ching*).
+- [x] Incluir botões **"Testar Explosão 💥"**, **"Testar Dinheirinho 💸"** e **"Testar Fogos 🎆"** nas Configurações.
+- [x] Respeitar `prefers-reduced-motion: reduce`.
+- [x] Renderizar o spritesheet de 12 frames com CSS puro (`image-rendering: pixelated`, `pointer-events: none`, `steps(12)`).
+- [x] Fazer discovery e conectar os gatilhos naturais do `finance-tracker`:
+  - [x] Quitar conta fixa individual ou pagamento em lote no simulador.
+  - [x] Quitar parcela / amortizar dívida.
+  - [x] Retirada PJ → PF (chuva de dinheirinho 💸🪙).
+  - [x] Lançar receita (fonte de moedinhas giratórias 🪙).
+  - [x] Importar planilha `.xlsx` / restaurar backup JSON (confete 🎉).
 
 ### 3. Padrão de README & Roteiro de GIFs (Coerente entre os 4 Repos)
-- [ ] Estruturar versão em **PT-BR** bem-humorada e autêntica com link para a versão **EN** (`README.en.md` ou similar) no topo.
-- [ ] Criar **Hero divertido** + gravar GIF/MP4 curto (5–8s, **sempre com dados fictícios/seed** e hospedado via GitHub `user-attachments` para não inflar o `.git`).
-- [ ] Adicionar seção **"Por que isso existe?"** (storytelling curto sobre o problema resolvido).
-- [ ] Montar **Tour visual com legendas bem-humoradas** (ex.: *"Boleto pago. Sem sobreviventes. 💥"*).
-- [ ] Manter seção **"Por baixo do capô"** com diagrama Mermaid da arquitetura, stack, scripts, testes e setup local.
-- [ ] Incluir seção **🎨 Créditos & Assets Open Source** (autor, fonte e licença).
-- [ ] Incluir seção **🌌 Outros projetos do ecossistema** com links cruzados para `health-tracker`, `finance-tracker`, `homolab_bot` e `tabs-finder`.
+- [x] Estruturar versão em **PT-BR** bem-humorada e autêntica com link para a versão **EN** (`README.en.md`) no topo.
+- [x] Criar **Hero divertido** + gravar vídeos curtos (5–8s, **com dados fictícios/seed** e hospedados via GitHub `user-attachments` para não inflar o `.git`).
+- [x] Adicionar seção **"Por que isso existe?"** (storytelling curto sobre o problema resolvido).
+- [x] Montar **Tour visual com legendas bem-humoradas** (ex.: *"Boleto pago. Sem sobreviventes. 💥"*).
+- [x] Manter seção **"Por baixo do capô"** com diagrama Mermaid da arquitetura, stack, scripts, testes e setup local.
+- [x] Incluir seção **🎨 Créditos & Assets Open Source** (autor, fonte e licença).
+- [x] Incluir seção **🌌 Outros projetos do ecossistema** com links cruzados para `health-tracker`, `finance-tracker`, `homelab-bot` e `tab-finder`.
