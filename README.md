@@ -5,7 +5,7 @@
 ![Node.js 22](https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white)
 ![Fastify 5](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)
 ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
-![React 18 PWA](https://img.shields.io/badge/React_18-PWA-61DAFB?logo=react&logoColor=black)
+![React 18](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![Docker Non-Root](https://img.shields.io/badge/Docker-non--root-2496ED?logo=docker&logoColor=white)
 
 > **Gestão financeira familiar (PF) e empresarial (PJ) 100% local-first** — porque pagar boleto já é dramático demais sem uma explosão pixel art em tela cheia. 💥
