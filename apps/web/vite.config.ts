@@ -1,0 +1,81 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+import { hostname } from 'node:os';
+
+const isTest = Boolean(process.env.VITEST);
+
+export default defineConfig({
+  plugins: [
+    react(),
+    ...(!isTest
+      ? [
+          VitePWA({
+            registerType: 'autoUpdate',
+            includeAssets: ['apple-touch-icon.png', 'favicon.svg'],
+            manifest: {
+              name: 'Finance Tracker',
+              short_name: 'Finance',
+              description:
+                'Gestão financeira familiar (PF) e empresarial (PJ) 100% local e privada.',
+              theme_color: '#059669',
+              background_color: '#0f172a',
+              display: 'standalone',
+              start_url: '/',
+              scope: '/',
+              lang: 'pt-BR',
+              icons: [
+                { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+                { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+                {
+                  src: 'pwa-512x512.png',
+                  sizes: '512x512',
+                  type: 'image/png',
+                  purpose: 'maskable',
+                },
+              ],
+            },
+            workbox: {
+              navigateFallbackDenylist: [/^\/api\//, /^\/docs(?:\/|$)/],
+              globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+            },
+            devOptions: {
+              enabled: false,
+            },
+          }),
+        ]
+      : []),
+  ],
+  server: {
+    port: 5174,
+    strictPort: false,
+    host: true,
+    allowedHosts: [`${hostname().toLowerCase()}.local`, 'localhost'],
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:3334',
+        changeOrigin: true,
+      },
+    },
+  },
+  preview: {
+    port: 4174,
+    host: true,
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:3334',
+        changeOrigin: true,
+      },
+    },
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom', 'react-router-dom', '@tanstack/react-query'],
+          charts: ['recharts'],
+        },
+      },
+    },
+  },
+});
